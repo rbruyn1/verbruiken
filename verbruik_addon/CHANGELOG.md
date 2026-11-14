@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1
+- Tijdfilter: naast jaar/maand nu ook een eigen bereik "van ... tot ..." (bv. november 2025 tot november 2026
+  = 13 maanden, begin en einde inbegrepen), voor een voortschrijdend jaar. Jaar/maand en van/tot sluiten elkaar uit:
+  wie het ene kiest, zet het andere terug. "Alles tonen" zet alles terug.
+
 ## 0.7.0
 - Tijdfilter voor de maandgrafieken op Overzicht en Totaal: kies een jaar en/of een maand.
   - Jaar kiezen: de 12 maanden van dat jaar. Maand kiezen met "Alle jaren": die maand over alle jaren heen
