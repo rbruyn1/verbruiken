@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0
+- Tijdfilter voor de maandgrafieken op Overzicht en Totaal: kies een jaar en/of een maand.
+  - Jaar kiezen: de 12 maanden van dat jaar. Maand kiezen met "Alle jaren": die maand over alle jaren heen
+    (handig om bv. elke mei te vergelijken). Jaar + maand: één specifieke maand.
+  - Op Overzicht geldt het voor gas, elektriciteit, verschil -1 jaar, totaal energieverbruik, zonopbrengst en water.
+    Op Totaal voor de grafiek per maand. De jaartotalen-grafieken blijven altijd volledig.
+  - De keuze blijft onthouden bij wisselen van woning of tab (per browsertabblad); "Alles tonen" zet ze terug.
+- Nieuw bestand `static/tijdfilter.js`; de zongrafiek gebruikt nu dezelfde maandindexen als de andere grafieken.
+
 ## 0.6.2
 - Tab Totaal: de nullijn van de linkeras (kWh, met injectie eronder) en van de rechter-assen (water m³, energieprijs €)
   staan nu op dezelfde hoogte, en hun gridlijnen vallen samen. Water leek "negatief" doordat de assen een andere nul hadden.

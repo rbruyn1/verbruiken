@@ -122,6 +122,7 @@ def index():
     by_key = {(r["jaar"], r["maand"]): r for r in records}
 
     labels = []
+    maand_jaren, maand_nrs = [], []   # per maandindex, voor het tijdfilter
     piek, dal = [], []
     gas = []
     zelfverbruik = []
@@ -131,6 +132,8 @@ def index():
 
     for r in records:
         labels.append(f"{MAANDNAMEN[r['maand']]}-{str(r['jaar'])[2:]}")
+        maand_jaren.append(r["jaar"])
+        maand_nrs.append(r["maand"])
         piek.append(r.get("piek_verbruik"))
         dal.append(r.get("dal_verbruik"))
         gas.append(r.get("gas_kwh"))
@@ -149,11 +152,12 @@ def index():
     # een echte opbrengst (> 0); daarvoor staat er niets of 0 in de data.
     zon_reeks = [r.get("zonopbrengst_totaal") for r in records]
     met_zon = [i for i, v in enumerate(zon_reeks) if v]
+    # De zongrafiek gebruikt dezelfde maandindexen als de rest; zon_start/zon_eind
+    # begrenzen het stuk met echte opbrengst (het tijdfilter knipt daar nog in).
     if met_zon:
-        a, b = met_zon[0], met_zon[-1] + 1
-        zon_labels, zon_waarden = labels[a:b], zon_reeks[a:b]
+        zon_start, zon_eind = met_zon[0], met_zon[-1] + 1
     else:
-        zon_labels, zon_waarden = [], []
+        zon_start, zon_eind = 0, 0
 
     return render_template(
         "index.html",
@@ -166,8 +170,11 @@ def index():
         gas=gas,
         zelfverbruik=zelfverbruik,
         water=water,
-        zon_labels=zon_labels,
-        zon_waarden=zon_waarden,
+        maand_jaren=maand_jaren,
+        maand_nrs=maand_nrs,
+        zon_reeks=zon_reeks,
+        zon_start=zon_start,
+        zon_eind=zon_eind,
         heeft_zon=bool(met_zon),
         heeft_water=any(v for v in water),
         verschil_elek=verschil_elek,
@@ -695,6 +702,7 @@ def totaal():
     data = {
         "woningen": woningen,
         "jaren": [j for j, _ in sleutels],
+        "maanden": [m for _, m in sleutels],
         "labels": [f"{MAANDNAMEN[m]}-{str(j)[2:]}" for j, m in sleutels],
         "reeks": {w: {s: v[a:b] for s, v in reeks[w].items()} for w in woningen},
     }

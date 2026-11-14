@@ -13,6 +13,7 @@
 {% if not labels %}
     <p class="muted">Nog geen data voor {{ woning }}. <a href="{{ url_for('invoer') }}">Voeg een maand toe</a>.</p>
 {% else %}
+<div class="filters" id="tijdfilter"></div>
 <div class="chart-grid">
     {% if heeft_gas %}
     <div class="chart-card">
@@ -56,6 +57,7 @@
 
 <script src="{{ url_for('static', filename='vendor/chart.min.js') }}"></script>
 <script src="{{ url_for('static', filename='kleuren.js') }}"></script>
+<script src="{{ url_for('static', filename='tijdfilter.js') }}"></script>
 <script>
 const labels = {{ labels | tojson }};
 const piek = {{ piek | tojson }};
@@ -63,8 +65,11 @@ const dal = {{ dal | tojson }};
 const gas = {{ gas | tojson }};
 const zelfverbruik = {{ zelfverbruik | tojson }};
 const water = {{ water | tojson }};
-const zonLabels = {{ zon_labels | tojson }};
-const zonWaarden = {{ zon_waarden | tojson }};
+const maandJaren = {{ maand_jaren | tojson }};
+const maandNrs = {{ maand_nrs | tojson }};
+const zonReeks = {{ zon_reeks | tojson }};
+const zonStart = {{ zon_start }};
+const zonEind = {{ zon_eind }};
 const heeftZon = {{ heeft_zon | tojson }};
 const jaarWater = {{ jaar_water | tojson }};
 const heeftWater = {{ heeft_water | tojson }};
@@ -85,9 +90,12 @@ const jaarZelfverbruik = {{ jaar_zelfverbruik | tojson }};
 Chart.defaults.color = "#6b7280";
 Chart.defaults.borderColor = "#e0e2e7";
 
+// De grafieken met één staaf/punt per maand; het tijdfilter knipt hun volledige data bij.
+const maandCharts = {};
+
 
 if (heeftGas) {
-    new Chart(document.getElementById("gasChart"), {
+    maandCharts.gas = new Chart(document.getElementById("gasChart"), {
         type: "bar",
         data: { labels: labels, datasets: [
             { label: "Gas kWh", data: gas, backgroundColor: KLEUR.gas }
@@ -101,7 +109,7 @@ if (heeftGas) {
     });
 }
 
-new Chart(document.getElementById("elekChart"), {
+maandCharts.elek = new Chart(document.getElementById("elekChart"), {
     type: "bar",
     data: { labels: labels, datasets: [
         { label: "Piek verbruik", data: piek, backgroundColor: KLEUR.piek, stack: "verbruik" },
@@ -115,7 +123,7 @@ new Chart(document.getElementById("elekChart"), {
     }
 });
 
-new Chart(document.getElementById("verschilChart"), {
+maandCharts.verschil = new Chart(document.getElementById("verschilChart"), {
     type: "line",
     data: { labels: labels, datasets: [
         { label: "verschil -1 jaar elektriciteit", data: verschilElek, borderColor: KLEUR.elek, backgroundColor: KLEUR.elek, tension: 0.15, pointRadius: 2 },
@@ -203,7 +211,7 @@ new Chart(document.getElementById("jaartotalenEnergieChart"), {
     }
 });
 
-new Chart(document.getElementById("totaalEnergieChart"), {
+maandCharts.totaalEnergie = new Chart(document.getElementById("totaalEnergieChart"), {
     type: "bar",
     data: { labels: labels, datasets: [
         { label: "Piek verbruik (net)", data: piek, backgroundColor: KLEUR.piek, stack: "energie" },
@@ -220,10 +228,10 @@ new Chart(document.getElementById("totaalEnergieChart"), {
 });
 
 if (heeftZon) {
-    new Chart(document.getElementById("zonChart"), {
+    maandCharts.zon = new Chart(document.getElementById("zonChart"), {
         type: "bar",
-        data: { labels: zonLabels, datasets: [
-            { label: "Zonopbrengst (kWh)", data: zonWaarden, backgroundColor: KLEUR.zon }
+        data: { labels: labels, datasets: [
+            { label: "Zonopbrengst (kWh)", data: zonReeks, backgroundColor: KLEUR.zon }
         ]},
         options: {
             responsive: true,
@@ -235,7 +243,7 @@ if (heeftZon) {
 }
 
 if (heeftWater) {
-    new Chart(document.getElementById("waterChart"), {
+    maandCharts.water = new Chart(document.getElementById("waterChart"), {
         type: "bar",
         data: { labels: labels, datasets: [
             { label: "Water (liter)", data: water, backgroundColor: KLEUR.water }
@@ -248,5 +256,21 @@ if (heeftWater) {
         }
     });
 }
+
+// Tijdfilter (jaar en/of maand) voor alle maandgrafieken. De jaartotalen-grafieken blijven altijd volledig.
+const volleData = {};
+for (const [naam, chart] of Object.entries(maandCharts)) {
+    volleData[naam] = { labels: chart.data.labels.slice(), sets: chart.data.datasets.map(d => d.data.slice()) };
+}
+maakTijdfilter(document.getElementById("tijdfilter"), maandJaren, maandNrs, indexen => {
+    for (const [naam, chart] of Object.entries(maandCharts)) {
+        // De zongrafiek toont enkel maanden met echte opbrengst.
+        const idx = naam === "zon" ? indexen.filter(i => i >= zonStart && i < zonEind) : indexen;
+        const vol = volleData[naam];
+        chart.data.labels = idx.map(i => vol.labels[i]);
+        chart.data.datasets.forEach((d, k) => { d.data = idx.map(i => vol.sets[k][i]); });
+        chart.update();
+    }
+});
 </script>
 {% endblock %}

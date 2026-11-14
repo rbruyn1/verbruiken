@@ -28,6 +28,8 @@
     </div>
 </div>
 
+<div class="filters" id="tijdfilter"></div>
+
 <p id="leeg" class="muted" style="display:none;">Kies minstens één woning en één soort om iets te zien.</p>
 
 <div class="chart-grid">
@@ -37,6 +39,7 @@
 
 <script src="{{ url_for('static', filename='vendor/chart.min.js') }}"></script>
 <script src="{{ url_for('static', filename='kleuren.js') }}"></script>
+<script src="{{ url_for('static', filename='tijdfilter.js') }}"></script>
 <script>
 const DATA = {{ data | tojson }};
 
@@ -65,7 +68,9 @@ const staat = {
 // Groepen van maand-indexen: per jaar (alle maanden van dat jaar) of per maand.
 const jaren = [...new Set(DATA.jaren)];
 const jaarGroepen = jaren.map(j => DATA.jaren.map((x, i) => x === j ? i : -1).filter(i => i >= 0));
-const maandGroepen = DATA.labels.map((_, i) => [i]);
+// De maandgrafiek volgt het tijdfilter (jaar en/of maand); de jaargrafiek blijft altijd volledig.
+let gekozenMaanden = DATA.labels.map((_, i) => i);
+let maandGroepen = gekozenMaanden.map(i => [i]);
 const jaarLabels = jaren.map((j, k) => jaarGroepen[k].length < 12 ? j + "*" : String(j));
 
 // Som over een groep maanden, woningen en soorten; null als er nergens data is.
@@ -224,6 +229,7 @@ function bijwerken() {
     const euroAan = (staat.soort.has("elek_eur") || staat.soort.has("gas_eur")) && staat.woning.size > 0;
     jaarChart.options.scales.y3.display = euroAan;
     jaarChart.data.datasets = reeksen(jaarGroepen, true);
+    maandChart.data.labels = gekozenMaanden.map(i => DATA.labels[i]);
     maandChart.data.datasets = reeksen(maandGroepen, false);
     // Eerst laten tekenen om de linkeras te kennen, dan de rechter-assen daarop afstemmen.
     [jaarChart, maandChart].forEach(c => { resetAssen(c); c.update("none"); alignNul(c); c.update(); });
@@ -255,6 +261,11 @@ document.querySelectorAll(".chip").forEach(knop => {
     });
 });
 
-bijwerken();
+// Tijdfilter: roept bijwerken() aan bij het opstarten en bij elke wijziging.
+maakTijdfilter(document.getElementById("tijdfilter"), DATA.jaren, DATA.maanden, indexen => {
+    gekozenMaanden = indexen;
+    maandGroepen = indexen.map(i => [i]);
+    bijwerken();
+});
 </script>
 {% endblock %}
