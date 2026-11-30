@@ -118,7 +118,8 @@ maandCharts.elek = new Chart(document.getElementById("elekChart"), {
     options: {
         responsive: true,
             maintainAspectRatio: false,
-        plugins: { title: { display: true, text: "Elektriciteitsverbruik", color: "#1c1f24", font: { size: 16 } } },
+        interaction: INDEX_MODUS,
+        plugins: { title: { display: true, text: "Elektriciteitsverbruik", color: "#1c1f24", font: { size: 16 } }, tooltip: tooltipAlles(true) },
         scales: { x: { stacked: true, ticks: { maxRotation: 90, minRotation: 90 } }, y: { stacked: true } }
     }
 });
@@ -188,7 +189,8 @@ new Chart(document.getElementById("jaartotalenChart"), {
     options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { title: { display: true, text: "Jaartotalen", color: "#1c1f24", font: { size: 16 } } },
+        interaction: INDEX_MODUS,
+        plugins: { title: { display: true, text: "Jaartotalen", color: "#1c1f24", font: { size: 16 } }, tooltip: tooltipAlles(false) },
         scales: jaarSchalen
     }
 });
@@ -205,7 +207,8 @@ new Chart(document.getElementById("jaartotalenEnergieChart"), {
     options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { title: { display: true, text: "Jaartotalen — totaal energieverbruik (kWh) en energieprijs (€)", color: "#1c1f24", font: { size: 16 } } },
+        interaction: INDEX_MODUS,
+        plugins: { title: { display: true, text: "Jaartotalen — totaal energieverbruik (kWh) en energieprijs (€)", color: "#1c1f24", font: { size: 16 } }, tooltip: tooltipAlles(true) },
         scales: { x: { stacked: true }, y: { stacked: true, title: { display: true, text: "kWh" } },
                   ...(euroLijnen.length ? { y3: euroSchaal } : {}) }
     }
@@ -222,7 +225,8 @@ maandCharts.totaalEnergie = new Chart(document.getElementById("totaalEnergieChar
     options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { title: { display: true, text: "Totaal energieverbruik (kWh) — net + zelf verbruikte zon + gas", color: "#1c1f24", font: { size: 16 } } },
+        interaction: INDEX_MODUS,
+        plugins: { title: { display: true, text: "Totaal energieverbruik (kWh) — net + zelf verbruikte zon + gas", color: "#1c1f24", font: { size: 16 } }, tooltip: tooltipAlles(true) },
         scales: { x: { stacked: true, ticks: { maxRotation: 90, minRotation: 90 } }, y: { stacked: true } }
     }
 });

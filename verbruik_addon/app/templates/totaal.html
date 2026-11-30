@@ -141,9 +141,11 @@ function opties(titel, draaiLabels) {
     return {
         responsive: true,
         maintainAspectRatio: false,
+        interaction: INDEX_MODUS,
         plugins: {
             title: { display: true, text: titel, color: "#1c1f24", font: { size: 16 } },
-            legend: { onClick: () => {} }   // filteren gebeurt met de knoppen, niet via de legende
+            legend: { onClick: () => {} },   // filteren gebeurt met de knoppen, niet via de legende
+            tooltip: tooltipAlles(true)
         },
         scales: {
             x: { stacked: true, ticks: draaiLabels ? { maxRotation: 90, minRotation: 90 } : {} },

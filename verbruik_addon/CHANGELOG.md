@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.2
+- Tooltips: bij hoveren over een staaf zie je nu alle waarden van die maand of dat jaar (piek, dal, zelfverbruik,
+  gas, injectie, en op de jaargrafieken ook water en prijs), met eenheid (kWh, m³, €) en onderaan het totaal.
+  - Totaal = som van de kWh-staven boven de nullijn (injectie telt niet mee).
+  - Geldt voor: Elektriciteitsverbruik, Totaal energieverbruik, Jaartotalen — totaal energieverbruik en de twee
+    grafieken op Totaal. "Jaartotalen" toont ook alle waarden maar zonder totaal (elektriciteit, gas en zon
+    zijn daar aparte grootheden).
+- Nieuw in `static/kleuren.js`: `INDEX_MODUS` en `tooltipAlles()`, zodat de tooltip op één plek staat.
+
 ## 0.7.1
 - Tijdfilter: naast jaar/maand nu ook een eigen bereik "van ... tot ..." (bv. november 2025 tot november 2026
   = 13 maanden, begin en einde inbegrepen), voor een voortschrijdend jaar. Jaar/maand en van/tot sluiten elkaar uit:
