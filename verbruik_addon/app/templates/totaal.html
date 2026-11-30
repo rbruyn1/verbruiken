@@ -102,7 +102,7 @@ function reeksen(groepen, metEuro) {
     let sets;
     if (staat.opdeling === "soort") {
         sets = staven.map(s => ({
-            label: s.label, backgroundColor: s.kleur, stack: "energie", order: 1,
+            label: s.label, soort: s.id, backgroundColor: s.kleur, stack: "energie", order: 1,
             data: groepen.map(g => teken(som(g, woningen, [s.id]), s.negatief))
         }));
         if (heeftWater) {

@@ -16,7 +16,8 @@ const KLEUR = {
 };
 
 // Tooltip voor de gestapelde kWh-grafieken: bij hoveren over een staaf zie je álle waarden van die maand/dat jaar
-// (piek, dal, zelfverbruik, gas, injectie, eventueel water en prijs) met eenheid, en onderaan het totaal.
+// (piek, dal, zelfverbruik, gas, injectie, eventueel water en prijs) met eenheid, en onderaan de totalen
+// (afname, elektrisch, verbruik en injectie apart).
 // Gebruik per grafiek: options.interaction = INDEX_MODUS; options.plugins.tooltip = tooltipAlles(true)
 const INDEX_MODUS = { mode: "index", intersect: false };
 const TOOLTIP_GETAL = new Intl.NumberFormat("nl-BE", { maximumFractionDigits: 2 });
@@ -41,13 +42,34 @@ function tooltipAlles(metTotaal) {
                             : TOOLTIP_GETAL.format(item.parsed.y) + " kWh";
                 return " " + item.dataset.label + ": " + tekst;
             },
-            // Totaal verbruik = som van de staven boven de nullijn (injectie, onder de nullijn, telt niet mee).
+            // Totalen onderaan (enkel regels die iets toevoegen):
+            //   Totaal afname    = piek + dal
+            //   Totaal elektrisch = afname + zelfverbruik zon
+            //   Totaal verbruik  = elektrisch + gas
+            //   Totaal injectie  = injectie (apart, staat onder de nullijn; getoond als positief getal)
+            // Datasets zonder `soort` (opdelen per woning op Totaal) hebben die opdeling niet: dan enkel
+            // Totaal verbruik (alles boven de nullijn) en Totaal injectie.
             footer: items => {
                 if (!metTotaal) return "";
-                const staven = items.filter(i => isKwhStaaf(i) && i.parsed.y > 0);
-                if (staven.length < 2) return "";
-                const totaal = staven.reduce((som, i) => som + i.parsed.y, 0);
-                return "Totaal: " + TOOLTIP_GETAL.format(totaal) + " kWh";
+                const staven = items.filter(isKwhStaaf);
+                const verbruik = staven.filter(i => i.parsed.y > 0);
+                const injectie = staven.filter(i => i.parsed.y < 0);
+                const som = lijst => lijst.reduce((t, i) => t + Math.abs(i.parsed.y), 0);
+                const regel = (naam, waarde) => naam + ": " + TOOLTIP_GETAL.format(waarde) + " kWh";
+                const regels = [];
+                if (verbruik.length && verbruik.every(i => i.dataset.soort)) {
+                    const van = (...soorten) => verbruik.filter(i => soorten.includes(i.dataset.soort));
+                    const heeft = (...soorten) => van(...soorten).length > 0;
+                    const afname = som(van("piek", "dal"));
+                    const elektrisch = afname + som(van("zelf"));
+                    if (heeft("piek", "dal")) regels.push(regel("Totaal afname", afname));
+                    if (heeft("piek", "dal") && heeft("zelf")) regels.push(regel("Totaal elektrisch", elektrisch));
+                    if (heeft("gas") && heeft("piek", "dal", "zelf")) regels.push(regel("Totaal verbruik", elektrisch + som(van("gas"))));
+                } else if (verbruik.length >= 2 || (verbruik.length === 1 && injectie.length)) {
+                    regels.push(regel("Totaal verbruik", som(verbruik)));
+                }
+                if (injectie.length) regels.push(regel("Totaal injectie", som(injectie)));
+                return regels;
             }
         }
     };

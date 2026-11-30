@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.3
+- Tooltips: onderaan de totalen, telkens enkel als ze iets toevoegen:
+  - Totaal afname = piek + dal
+  - Totaal elektrisch = afname + zelfverbruik zon
+  - Totaal verbruik = elektrisch + gas
+  - Totaal injectie = injectie (dag + nacht, zoals in de grafiek), apart en niet verrekend, getoond als positief getal
+  Op Overzicht-grafieken zonder zon of gas blijven enkel de relevante regels over (bv. Elektriciteitsverbruik: alleen
+  Totaal afname). Bij "opdelen per woning" op Totaal is er geen opdeling per soort: daar enkel Totaal verbruik
+  (alles boven de nullijn) en Totaal injectie.
+- Op Totaal volgen de totalen de soortknoppen: zet je Zelfverbruik of Gas uit, dan verdwijnt de bijbehorende regel.
+
 ## 0.7.2
 - Tooltips: bij hoveren over een staaf zie je nu alle waarden van die maand of dat jaar (piek, dal, zelfverbruik,
   gas, injectie, en op de jaargrafieken ook water en prijs), met eenheid (kWh, m³, €) en onderaan het totaal.
