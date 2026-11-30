@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1
+- Tooltip: de inforegel "Batterijverlies (laden − ontladen)" heet nu "Verschil laden − ontladen". Het verschil is niet
+  enkel verlies: een startlading bij het inpluggen en de lading op de maandgrens schuiven ook kWh tussen maanden, en
+  het kan dus ook negatief zijn. Het telt, net als voorheen, niet mee in de totalen.
+
 ## 0.8.0
 - Batterij (Marstek) verrekend zoals het Energiedashboard van HA het huisverbruik berekent:
   **verbruik = afname + zon + batterij ontladen − injectie − batterij laden**.

@@ -72,10 +72,11 @@ function tooltipAlles(metTotaal) {
                     regels.push(regel("Totaal verbruik", som(verbruik)));
                 }
                 if (injectie.length) regels.push(regel("Totaal injectie", som(injectie)));
-                // Info (telt niet mee): laden - ontladen, als de batterijstaaf getoond wordt en er data is.
+                // Info (telt niet mee): laden - ontladen, als de batterijstaaf getoond wordt en er data is. Bewust neutraal benoemd:
+                // het is niet enkel verlies (ook startlading en lading op de maandgrens schuiven kWh tussen maanden).
                 const bat = staven.find(i => i.dataset.soort === "bat");
                 const verlies = bat && bat.dataset.verlies ? bat.dataset.verlies[bat.dataIndex] : null;
-                if (verlies !== null && verlies !== undefined) regels.push(regel("Batterijverlies (laden − ontladen)", verlies));
+                if (verlies !== null && verlies !== undefined) regels.push(regel("Verschil laden − ontladen", verlies));
                 return regels;
             }
         }
