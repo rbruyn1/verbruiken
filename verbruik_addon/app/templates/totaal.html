@@ -17,7 +17,7 @@
     </div>
     <div class="filter-groep">
         <span class="filter-label">Soort</span>
-        {% for id, label in [("piek", "Piek (net)"), ("dal", "Dal (net)"), ("zelf", "Zelfverbruik zon"), ("gas", "Gas"), ("inj", "Injectie"), ("water", "Water"), ("elek_eur", "Elektriciteit €"), ("gas_eur", "Gas €")] %}
+        {% for id, label in [("piek", "Piek (net)"), ("dal", "Dal (net)"), ("zelf", "Zelfverbruik zon (direct)"), ("bat", "Uit batterij"), ("gas", "Gas"), ("inj", "Injectie"), ("water", "Water"), ("elek_eur", "Elektriciteit €"), ("gas_eur", "Gas €")] %}
         <button type="button" class="chip actief" data-groep="soort" data-waarde="{{ id }}">{{ label }}</button>
         {% endfor %}
     </div>
@@ -49,7 +49,10 @@ Chart.defaults.borderColor = "#e0e2e7";
 const SOORTEN = [
     { id: "piek", label: "Piek verbruik (net)", kleur: KLEUR.piek },
     { id: "dal",  label: "Dal verbruik (net)",  kleur: KLEUR.dal },
-    { id: "zelf", label: "Zelfverbruik zon",    kleur: KLEUR.zelf },
+    { id: "zelf", label: "Zelfverbruik zon (direct)", kleur: KLEUR.zelf },
+    // Wat de batterij aan het huis teruggeeft (ontladen). Samen met "direct" is dit het zelfverbruik zoals
+    // HA het berekent: zon - injectie - laden + ontladen. Pas beschikbaar vanaf er batterijdata is ingevuld.
+    { id: "bat",  label: "Zelfverbruik uit batterij", kleur: KLEUR.bat },
     { id: "gas",  label: "Gas",                 kleur: KLEUR.gas },
     // Injectie is geen verbruik: ze staat onder de nullijn (negatieve staaf).
     { id: "inj",  label: "Injectie (naar het net)", kleur: KLEUR.inj, negatief: true },
@@ -103,8 +106,10 @@ function reeksen(groepen, metEuro) {
     if (staat.opdeling === "soort") {
         sets = staven.map(s => ({
             label: s.label, soort: s.id, backgroundColor: s.kleur, stack: "energie", order: 1,
-            data: groepen.map(g => teken(som(g, woningen, [s.id]), s.negatief))
-        }));
+            data: groepen.map(g => teken(som(g, woningen, [s.id]), s.negatief)),
+            // Batterijverlies (laden - ontladen) per groep, enkel als tooltip-info bij de batterijstaaf.
+            ...(s.id === "bat" ? { verlies: groepen.map(g => som(g, woningen, ["bat_verlies"])) } : {})
+        })).filter(d => d.soort !== "bat" || d.data.some(v => v !== null));   // geen lege batterijstaaf in de legende
         if (heeftWater) {
             sets.push(lijn("Water (m³, rechteras)", KLEUR.water,
                 groepen.map(g => m3(som(g, woningen, ["water"]))), false));

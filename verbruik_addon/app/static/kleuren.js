@@ -3,7 +3,8 @@
 const KLEUR = {
     piek: "#3576c9",
     dal:  "#f5a623",
-    zelf: "#2e9e52",
+    zelf: "#2e9e52",   // zelfverbruik zon, direct het huis in
+    bat:  "#8fd19e",   // zelfverbruik via de batterij (ontladen)
     zon:  "#17a2b8",
     gas:  "#8e44ad",
     elek: "#3576c9",
@@ -44,8 +45,10 @@ function tooltipAlles(metTotaal) {
             },
             // Totalen onderaan (enkel regels die iets toevoegen):
             //   Totaal afname    = piek + dal
-            //   Totaal elektrisch = afname + zelfverbruik zon
+            //   Totaal elektrisch = afname + zelfverbruik zon (direct) + zelfverbruik uit batterij
             //   Totaal verbruik  = elektrisch + gas
+            // Dit is dezelfde berekening als het Energiedashboard van HA: afname + zon + batterij ontladen
+            // - injectie - batterij laden. Het batterijverlies is dus geen verbruik; het staat als info onderaan.
             //   Totaal injectie  = injectie (apart, staat onder de nullijn; getoond als positief getal)
             // Datasets zonder `soort` (opdelen per woning op Totaal) hebben die opdeling niet: dan enkel
             // Totaal verbruik (alles boven de nullijn) en Totaal injectie.
@@ -61,14 +64,18 @@ function tooltipAlles(metTotaal) {
                     const van = (...soorten) => verbruik.filter(i => soorten.includes(i.dataset.soort));
                     const heeft = (...soorten) => van(...soorten).length > 0;
                     const afname = som(van("piek", "dal"));
-                    const elektrisch = afname + som(van("zelf"));
+                    const elektrisch = afname + som(van("zelf", "bat"));
                     if (heeft("piek", "dal")) regels.push(regel("Totaal afname", afname));
-                    if (heeft("piek", "dal") && heeft("zelf")) regels.push(regel("Totaal elektrisch", elektrisch));
-                    if (heeft("gas") && heeft("piek", "dal", "zelf")) regels.push(regel("Totaal verbruik", elektrisch + som(van("gas"))));
+                    if (heeft("piek", "dal") && heeft("zelf", "bat")) regels.push(regel("Totaal elektrisch", elektrisch));
+                    if (heeft("gas") && heeft("piek", "dal", "zelf", "bat")) regels.push(regel("Totaal verbruik", elektrisch + som(van("gas"))));
                 } else if (verbruik.length >= 2 || (verbruik.length === 1 && injectie.length)) {
                     regels.push(regel("Totaal verbruik", som(verbruik)));
                 }
                 if (injectie.length) regels.push(regel("Totaal injectie", som(injectie)));
+                // Info (telt niet mee): laden - ontladen, als de batterijstaaf getoond wordt en er data is.
+                const bat = staven.find(i => i.dataset.soort === "bat");
+                const verlies = bat && bat.dataset.verlies ? bat.dataset.verlies[bat.dataIndex] : null;
+                if (verlies !== null && verlies !== undefined) regels.push(regel("Batterijverlies (laden − ontladen)", verlies));
                 return regels;
             }
         }

@@ -4,7 +4,7 @@ import calendar
 import os
 from datetime import date
 from models import get_connection, init_db
-from calculations import verrijk, jaaroverzicht_gem_per_maand
+from calculations import verrijk, jaaroverzicht_gem_per_maand, zelfverbruik_split, batterij_verlies
 from ha_energie import HAClient, HAFout, KOPPEL_VELDEN, GELDIGE_VELDEN
 
 app = Flask(__name__)
@@ -125,7 +125,7 @@ def index():
     maand_jaren, maand_nrs = [], []   # per maandindex, voor het tijdfilter
     piek, dal = [], []
     gas = []
-    zelfverbruik = []
+    zelf_direct, zelf_bat, bat_verlies = [], [], []   # zelfverbruik zon opgesplitst (zie calculations)
     water = []
     verschil_elek, verschil_gas = [], []
     heeft_gas = _heeft_gas(woning)
@@ -138,10 +138,10 @@ def index():
         dal.append(r.get("dal_verbruik"))
         gas.append(r.get("gas_kwh"))
         water.append(r.get("water_l"))
-        if r.get("zonopbrengst_totaal") is not None:
-            zelfverbruik.append(r["zonopbrengst_totaal"] - (r.get("totaal_export") or 0))
-        else:
-            zelfverbruik.append(None)
+        direct, via = zelfverbruik_split(r)
+        zelf_direct.append(direct)
+        zelf_bat.append(via)
+        bat_verlies.append(batterij_verlies(r))
 
         vorig = by_key.get((r["jaar"] - 1, r["maand"]))
         enriched = verrijk(r, vorig)
@@ -168,7 +168,10 @@ def index():
         piek=piek,
         dal=dal,
         gas=gas,
-        zelfverbruik=zelfverbruik,
+        zelf_direct=zelf_direct,
+        zelf_bat=zelf_bat,
+        bat_verlies=bat_verlies,
+        heeft_batterij=any(v is not None for v in zelf_bat),
         water=water,
         maand_jaren=maand_jaren,
         maand_nrs=maand_nrs,
@@ -214,9 +217,33 @@ def _jaartotalen(woning):
         "jaar_dal": [r["dal"] for r in rows],
         # Water in m³; 0 betekent "niet bijgehouden", dus een gat i.p.v. een nulpunt.
         "jaar_water": [round(r["water"] / 1000, 2) if r["water"] else None for r in rows],
-        "jaar_zelfverbruik": [
-            (r["zon"] - (r["export"] or 0)) if r["zon"] is not None else None for r in rows
-        ],
+        # Zelfverbruik opgesplitst, per maand berekend en dan per jaar opgeteld
+        # (de verrekening met de batterij gebeurt per maand, niet op jaarsommen).
+        **_jaar_zelfverbruik(woning, [r["jaar"] for r in rows]),
+    }
+
+
+def _jaar_zelfverbruik(woning, jaren):
+    """Jaarsommen van zelfverbruik direct, via batterij en batterijverlies, in de volgorde van `jaren`."""
+    conn = get_connection()
+    recs = conn.execute(
+        """SELECT jaar, zonopbrengst_totaal, totaal_export, batterij_laden, batterij_ontladen
+           FROM maandverbruik WHERE woning=?""",
+        (woning,),
+    ).fetchall()
+    conn.close()
+    som = {"direct": {}, "bat": {}, "verlies": {}}
+    for r in recs:
+        r = dict(r)
+        for sleutel, waarde in (("direct", zelfverbruik_split(r)[0]),
+                                ("bat", zelfverbruik_split(r)[1]),
+                                ("verlies", batterij_verlies(r))):
+            if waarde is not None:
+                som[sleutel][r["jaar"]] = som[sleutel].get(r["jaar"], 0) + waarde
+    return {
+        "jaar_zelf_direct": [som["direct"].get(j) for j in jaren],
+        "jaar_zelf_bat": [som["bat"].get(j) for j in jaren],
+        "jaar_bat_verlies": [som["verlies"].get(j) for j in jaren],
     }
 
 
@@ -667,8 +694,8 @@ def totaal():
     conn = get_connection()
     rows = conn.execute(
         """SELECT woning, jaar, maand, piek_verbruik, dal_verbruik,
-                  zonopbrengst_totaal, totaal_export, gas_kwh, water_l,
-                  engie_afname_eur, prijs_gas_eur
+                  zonopbrengst_totaal, totaal_export, batterij_laden, batterij_ontladen,
+                  gas_kwh, water_l, engie_afname_eur, prijs_gas_eur
            FROM maandverbruik ORDER BY jaar, maand"""
     ).fetchall()
     conn.close()
@@ -676,7 +703,7 @@ def totaal():
     woningen = [w for w in WONINGEN if any(r["woning"] == w for r in rows)]
     sleutels = sorted({(r["jaar"], r["maand"]) for r in rows})
     index = {s: i for i, s in enumerate(sleutels)}
-    reeks = {w: {s: [None] * len(sleutels) for s in ("piek", "dal", "zelf", "gas", "inj", "water", "elek_eur", "gas_eur")} for w in woningen}
+    reeks = {w: {s: [None] * len(sleutels) for s in ("piek", "dal", "zelf", "bat", "bat_verlies", "gas", "inj", "water", "elek_eur", "gas_eur")} for w in woningen}
     for r in rows:
         i = index[(r["jaar"], r["maand"])]
         d = reeks[r["woning"]]
@@ -687,9 +714,10 @@ def totaal():
         d["water"][i] = r["water_l"] if r["water_l"] else None   # liter; 0 = niet bijgehouden
         d["elek_eur"][i] = r["engie_afname_eur"] if r["engie_afname_eur"] else None   # €; 0 = niet bijgehouden
         d["gas_eur"][i] = r["prijs_gas_eur"] if r["prijs_gas_eur"] else None
-        if r["zonopbrengst_totaal"] is not None:
-            # zelfverbruik zon = opbrengst min wat naar het net gaat
-            d["zelf"][i] = r["zonopbrengst_totaal"] - (r["totaal_export"] or 0)
+        # Zelfverbruik zon opgesplitst zoals HA het huisverbruik berekent: direct (zon - injectie - laden)
+        # en via de batterij (ontladen). Zie calculations.zelfverbruik_split.
+        d["zelf"][i], d["bat"][i] = zelfverbruik_split(dict(r))
+        d["bat_verlies"][i] = batterij_verlies(dict(r))   # laden - ontladen, enkel informatief
 
     # Enkel van de eerste tot de laatste maand met echte data (> 0).
     actief = [i for i in range(len(sleutels))

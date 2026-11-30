@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.8.0
+- Batterij (Marstek) verrekend zoals het Energiedashboard van HA het huisverbruik berekent:
+  **verbruik = afname + zon + batterij ontladen − injectie − batterij laden**.
+  Het zelfverbruik van de zon is daarom opgesplitst in twee staven:
+  - **Zelfverbruik zon (direct)** = zon − injectie − batterij laden (zon die rechtstreeks het huis in gaat)
+  - **Zelfverbruik uit batterij** = batterij ontladen (wat de batterij aan het huis teruggeeft)
+  Zon die in de batterij gaat is opslag en geen verbruik; het batterijverlies (laden − ontladen) zit dus niet meer
+  in "Totaal elektrisch" en "Totaal verbruik". Zonder batterijdata (andere huis of eerdere maanden) is "direct"
+  gewoon zon − injectie en verandert er niets aan de oude cijfers.
+- De verrekening gebeurt per huis en per maand (en wordt daarna per jaar opgeteld), dus ze volgt de batterij
+  van Tienen naar Binkom. Wordt de batterij in een maand meer geladen dan er zon-overschot was (laden met
+  netstroom), dan gaat dat tekort van "uit batterij" af, zodat die stroom niet dubbel meetelt (ze zit al in de afname).
+- Tooltips: "Totaal elektrisch" = afname + direct + uit batterij. Nieuwe inforegel "Batterijverlies (laden − ontladen)",
+  die niet in de totalen meetelt. Op Totaal een extra soortknop "Uit batterij"; de staaf verschijnt enkel als er
+  batterijdata is. Opdelen per woning blijft enkel Totaal verbruik en Totaal injectie tonen.
+- Nieuw in `calculations.py`: `zelfverbruik_split()` en `batterij_verlies()`.
+
 ## 0.7.3
 - Tooltips: onderaan de totalen, telkens enkel als ze iets toevoegen:
   - Totaal afname = piek + dal

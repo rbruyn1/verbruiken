@@ -63,7 +63,10 @@ const labels = {{ labels | tojson }};
 const piek = {{ piek | tojson }};
 const dal = {{ dal | tojson }};
 const gas = {{ gas | tojson }};
-const zelfverbruik = {{ zelfverbruik | tojson }};
+const zelfDirect = {{ zelf_direct | tojson }};
+const zelfBat = {{ zelf_bat | tojson }};
+const batVerlies = {{ bat_verlies | tojson }};
+const heeftBatterij = {{ heeft_batterij | tojson }};
 const water = {{ water | tojson }};
 const maandJaren = {{ maand_jaren | tojson }};
 const maandNrs = {{ maand_nrs | tojson }};
@@ -85,7 +88,9 @@ const jaarDal = {{ jaar_dal | tojson }};
 const jaarGas = {{ jaar_gas | tojson }};
 const jaarElekEur = {{ jaar_elek_eur | tojson }};
 const jaarGasEur = {{ jaar_gas_eur | tojson }};
-const jaarZelfverbruik = {{ jaar_zelfverbruik | tojson }};
+const jaarZelfDirect = {{ jaar_zelf_direct | tojson }};
+const jaarZelfBat = {{ jaar_zelf_bat | tojson }};
+const jaarBatVerlies = {{ jaar_bat_verlies | tojson }};
 
 Chart.defaults.color = "#6b7280";
 Chart.defaults.borderColor = "#e0e2e7";
@@ -200,7 +205,8 @@ new Chart(document.getElementById("jaartotalenEnergieChart"), {
     data: { labels: jaarLabels, datasets: [
         { label: "Piek verbruik (net)", soort: "piek", data: jaarPiek, backgroundColor: KLEUR.piek, stack: "energie", order: 1 },
         { label: "Dal verbruik (net)", soort: "dal", data: jaarDal, backgroundColor: KLEUR.dal, stack: "energie", order: 1 },
-        { label: "Zelfverbruik zon", soort: "zelf", data: jaarZelfverbruik, backgroundColor: KLEUR.zelf, stack: "energie", order: 1 },
+        { label: "Zelfverbruik zon (direct)", soort: "zelf", data: jaarZelfDirect, backgroundColor: KLEUR.zelf, stack: "energie", order: 1 },
+        ...(heeftBatterij ? [{ label: "Zelfverbruik uit batterij", soort: "bat", data: jaarZelfBat, verlies: jaarBatVerlies, backgroundColor: KLEUR.bat, stack: "energie", order: 1 }] : []),
         ...(heeftGas ? [{ label: "Gas", soort: "gas", data: jaarGas, backgroundColor: KLEUR.gas, stack: "energie", order: 1 }] : []),
         ...euroLijnen
     ]},
@@ -219,7 +225,8 @@ maandCharts.totaalEnergie = new Chart(document.getElementById("totaalEnergieChar
     data: { labels: labels, datasets: [
         { label: "Piek verbruik (net)", soort: "piek", data: piek, backgroundColor: KLEUR.piek, stack: "energie" },
         { label: "Dal verbruik (net)", soort: "dal", data: dal, backgroundColor: KLEUR.dal, stack: "energie" },
-        { label: "Zelfverbruik zon", soort: "zelf", data: zelfverbruik, backgroundColor: KLEUR.zelf, stack: "energie" },
+        { label: "Zelfverbruik zon (direct)", soort: "zelf", data: zelfDirect, backgroundColor: KLEUR.zelf, stack: "energie" },
+        ...(heeftBatterij ? [{ label: "Zelfverbruik uit batterij", soort: "bat", data: zelfBat, verlies: batVerlies, backgroundColor: KLEUR.bat, stack: "energie" }] : []),
         ...(heeftGas ? [{ label: "Gas", soort: "gas", data: gas, backgroundColor: KLEUR.gas, stack: "energie" }] : [])
     ]},
     options: {
@@ -264,7 +271,8 @@ if (heeftWater) {
 // Tijdfilter (jaar en/of maand) voor alle maandgrafieken. De jaartotalen-grafieken blijven altijd volledig.
 const volleData = {};
 for (const [naam, chart] of Object.entries(maandCharts)) {
-    volleData[naam] = { labels: chart.data.labels.slice(), sets: chart.data.datasets.map(d => d.data.slice()) };
+    volleData[naam] = { labels: chart.data.labels.slice(), sets: chart.data.datasets.map(d => d.data.slice()),
+                        verlies: chart.data.datasets.map(d => d.verlies ? d.verlies.slice() : null) };
 }
 maakTijdfilter(document.getElementById("tijdfilter"), maandJaren, maandNrs, indexen => {
     for (const [naam, chart] of Object.entries(maandCharts)) {
@@ -272,7 +280,10 @@ maakTijdfilter(document.getElementById("tijdfilter"), maandJaren, maandNrs, inde
         const idx = naam === "zon" ? indexen.filter(i => i >= zonStart && i < zonEind) : indexen;
         const vol = volleData[naam];
         chart.data.labels = idx.map(i => vol.labels[i]);
-        chart.data.datasets.forEach((d, k) => { d.data = idx.map(i => vol.sets[k][i]); });
+        chart.data.datasets.forEach((d, k) => {
+            d.data = idx.map(i => vol.sets[k][i]);
+            if (vol.verlies[k]) d.verlies = idx.map(i => vol.verlies[k][i]);   // batterijverlies (tooltip-info)
+        });
         chart.update();
     }
 });

@@ -14,6 +14,44 @@ def zelfverbruik(rec):
     return (rec.get("zonopbrengst_totaal") or 0) - (rec.get("totaal_export") or 0)
 
 
+def zelfverbruik_split(rec):
+    """Zelfverbruik zon opgesplitst zoals het Energiedashboard van HA het huisverbruik berekent:
+
+        verbruik = afname + zon - injectie - batterij laden + batterij ontladen
+
+    Retourneert (direct, via_batterij) in kWh; samen zijn ze zon - injectie - laden + ontladen.
+      direct       = zon - injectie - laden   (zon die rechtstreeks het huis in ging)
+      via_batterij = ontladen                 (wat de batterij aan het huis teruggaf)
+    Het batterijverlies (laden - ontladen) zit er dus niet in: het is geen verbruik.
+    Zonder batterijdata is direct gewoon zon - injectie en via_batterij None.
+    Werd de batterij méér geladen dan de zonne-overschot (bv. laden met netstroom), dan zou
+    'direct' negatief worden: dat tekort is netstroom die al in de afname zit, dus het gaat
+    van 'via_batterij' af (niet dubbel tellen). Beide blijven >= 0 zodat de staven kloppen.
+    Retourneert (None, None) als de maand geen zonopbrengst heeft.
+    """
+    zon = rec.get("zonopbrengst_totaal")
+    if zon is None:
+        return None, None
+    basis = zon - (rec.get("totaal_export") or 0)
+    laden, ontladen = rec.get("batterij_laden"), rec.get("batterij_ontladen")
+    if laden is None and ontladen is None:
+        return basis, None
+    direct = basis - (laden or 0)
+    via = ontladen or 0
+    if direct < 0:
+        via = max(0.0, via + direct)
+        direct = 0.0
+    return direct, via
+
+
+def batterij_verlies(rec):
+    """Laden min ontladen (kWh); None zonder batterijdata. Enkel informatief."""
+    laden, ontladen = rec.get("batterij_laden"), rec.get("batterij_ontladen")
+    if laden is None and ontladen is None:
+        return None
+    return (laden or 0) - (ontladen or 0)
+
+
 def zelfverbruik_pct(rec):
     zon = rec.get("zonopbrengst_totaal") or 0
     if zon == 0:
